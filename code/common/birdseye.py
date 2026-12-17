@@ -70,11 +70,21 @@ class birdseye:
         scale = (self.EXTRINSICS.height_mm / dir[2])
         return self.camera_in_robot_local - dir * scale
 
-    def add(self, img : np.ndarray):
+    def add(self, img : np.ndarray, savename : str = None, xpad_percent : float = 0.1):
         # First we grab the position in robot local space, of the floor in the bottom corner of the image.
         # we assume that the bottom of the image sees the floor.
+        if(xpad_percent > 0.5):
+            raise ValueError("Maximum pad is 0.5!")
+
         corners : list[Vec3] = []
         shape = self.profile.capture.size
+
+        masked_img = img.copy()
+        xpad = math.ceil(masked_img.shape[1] * xpad_percent)
+        if xpad > 0:
+            masked_img[:, :xpad] = 0
+            masked_img[:, -xpad:] = 0
+
         corners.append(self.pixel_to_floor(0, shape[1]))
         corners.append(self.pixel_to_floor(shape[0], shape[1]))
 
@@ -122,15 +132,40 @@ class birdseye:
         map_v = (uvw[..., 1] / uvw[..., 2]).astype(np.float32)
 
         # Interpolate and convert BGR -> RGB
-        birdseye_bgr = cv2.remap(img, map_u, map_v, interpolation=cv2.INTER_LINEAR)
-        Image.fromarray(birdseye_bgr[:, :, ::-1]).save(IMAGES / "output03_test.png")
+        birdseye_bgr = cv2.remap(masked_img, map_u, map_v, interpolation=cv2.INTER_LINEAR)
+
+        # Generate a mask, of non edge pixel that should be later used for feature detections.
+        # without it, feature detection thinks some edge pixels are features.
+        h_src, w_src = masked_img.shape[:2]
+        left_bound = xpad if (xpad > 0 and 2 * xpad < w_src) else 0
+        right_bound = (w_src - xpad) if (xpad > 0 and 2 * xpad < w_src) else w_src
+
+        print(uvw.shape, map_u.shape, map_v.shape)
+        in_cone = (
+            (uvw[..., 2] > 0)
+            & (map_u >= left_bound)
+            & (map_u < right_bound)
+            & (map_v >= 0)
+            & (map_v < h_src)
+        )
+
+        birdseye_mask = np.where(in_cone, 255, 0).astype(np.uint8)
+
+        kernel = np.ones((15, 15), np.uint8)
+        bev_safe_mask = cv2.erode(birdseye_mask, kernel, iterations=1)
+
+        if savename != None:
+            Image.fromarray(birdseye_bgr[:, :, ::-1]).save(IMAGES / savename)
+            Image.fromarray(bev_safe_mask).save(IMAGES / f"mask_{savename}")
 
 
-img = cv2.imread(IMAGES / "birdseyetest_03.jpg")
+name = "birdseyetest_03.jpg"
+
+img = cv2.imread(IMAGES / name)
 profile = load_profile("stream")
 test = birdseye(profile=profile, extrinsics=EXTRINSICS)
 
-test.add(img)
+test.add(img, savename= "birdeseye" + name)
 
 
 # x = 1350
