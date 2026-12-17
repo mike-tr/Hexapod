@@ -7,7 +7,7 @@ import threading, sys, os
 import time
 from collections.abc import Callable
 from typing import Literal
-from common.camera_calibration import CameraProfile
+from code.common.camera_config import CameraProfile
 
 
 from common.paths import IMAGES

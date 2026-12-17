@@ -1,5 +1,5 @@
 import cv2, numpy as np
-from common.camera_calibration import CameraProfile
+from code.common.camera_config import CameraProfile
 
 # d = np.load(CALIB / "camera_calib.npz")
 # K, DIST = d["K"], d["DIST"]

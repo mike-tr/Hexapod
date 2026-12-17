@@ -1,10 +1,20 @@
 from typing import NamedTuple
 import math
 
+def _fmt(val: float) -> str:
+    # + 0.0 prevents "-0" when tiny negative numbers round to zero
+    return f"{val + 0.0:.8f}".rstrip('0').rstrip('.')
+
 class Vec3(NamedTuple):
     x: float
     y: float
     z: float
+
+    def __str__(self) -> str:
+        return f"({_fmt(self.x)}, {_fmt(self.y)}, {_fmt(self.z)})"
+    
+    def __repr__(self) -> str:
+        return self.__str__()
 
     def __add__(self, o):
         return Vec3(self.x + o[0], self.y + o[1], self.z + o[2])
@@ -18,6 +28,9 @@ class Vec3(NamedTuple):
     def __truediv__(self, s):
         return Vec3(self.x / s, self.y / s, self.z / s)
 
+    def length(self):
+        return math.sqrt(self.lengthSquared())
+    
     def lengthSquared(self):
         return self.x ** 2 + self.y ** 2 + self.z ** 2
 

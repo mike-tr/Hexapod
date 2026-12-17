@@ -5,7 +5,7 @@ print("test")
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 # from common.paths import CALIB
-from common.camera_calibration import CameraProfile, load_profile
+from common.camera_config import CameraProfile, load_profile
 
 # print("test", CALIB / "camera_calib.npz")
 # d = np.load(CALIB / "camera_calib.npz")

@@ -13,7 +13,7 @@ fc = camera_pose_from_marker
 
 profile = load_profile("stream")
 heights, tilts, ranges = [], [], []
-for f in sorted(IMAGES.glob("tempground_*.jpg")):
+for f in sorted(IMAGES.glob("birdseyetest_*.jpg")):
     img = cv2.imread(str(f))
     print(f.name)
     if img is None:

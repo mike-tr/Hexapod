@@ -4,7 +4,7 @@ from numpy.typing import NDArray
 import threading, sys, os
 from collections.abc import Callable
 from typing import Literal
-from common.camera_calibration import CameraProfile
+from code.common.camera_config import CameraProfile
 
 
 CHUNK = 1400
