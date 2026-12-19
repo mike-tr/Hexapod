@@ -7,7 +7,9 @@ from robot.lib.hexapod import Hexapod
 from robot.lib.brain import HexapodBrain
 from robot.lib.camera import CameraCapture
 from robot.lib.frameSender import FrameSender
-from common.camera_config import load_profile, CameraProfile
+from common.camera_config import load_profile, CameraProfile, EXTRINSICS
+from common.img_to_birdseye import IMGtoBirdseye
+from common.birdseye_to_map import BirdseyeCombine
 
 
 from common.vector import Vec3
@@ -24,7 +26,7 @@ sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.bind(("0.0.0.0", PORT))
 sock.setblocking(False)
 
-cmd_initial = {"lx": 0.0, "ly": 0.0, "rx": 0.0, "ry" : 0.0, "hx": 0.0, "hy": 0.0, "rt": -1.0, "save": None, "stop": False}
+cmd_initial = {"lx": 0.0, "ly": 0.0, "rx": 0.0, "ry" : 0.0, "hx": 0.0, "hy": 0.0, "rt": -1.0, "save": None, "stop": False, "map": False}
 cmd = cmd_initial.copy()
 last_rx = time.time()
 
@@ -43,6 +45,8 @@ def cpu_temp() -> float:
     with open("/sys/class/thermal/thermal_zone0/temp") as f:
         return int(f.read()) / 1000.0
 
+birdseye_creator = IMGtoBirdseye(profile, EXTRINSICS)
+birdseye_map = BirdseyeCombine()
 
 id = 0
 sender.start()
@@ -85,6 +89,13 @@ while True:
     if cmd["save"] != None:
         camera.save_frame(cmd["save"], id)
         id += 1
+
+    if cmd["map"] != False:
+        birdseye_creator.add(camera.get_full())
+        img, mask = birdseye_creator.get_last()
+        birdseye_map.add(img, mask)
+        birdseye_map.save(f"masp_{id}")
+
 
 
 

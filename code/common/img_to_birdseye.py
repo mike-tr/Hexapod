@@ -26,7 +26,7 @@ def _cam_from_body(tilt_deg: float, R0) -> np.ndarray:
     assert np.isclose(np.linalg.det(R), 1.0)    # rotation, not a reflection
     return R
 
-class birdseye:
+class IMGtoBirdseye:
     def __init__(self, profile : CameraProfile, extrinsics : Extrinsics):
         self.profile = profile
         self.K = profile.intrinsics.K
@@ -38,6 +38,11 @@ class birdseye:
         self.camera_in_robot_local = Vec3(0, self.EXTRINSICS.forward_mm, self.EXTRINSICS.height_mm)
         self.K_inv = np.linalg.inv(self.K)
         self.R_inv = np.linalg.inv(self.R)
+        self.masks = []
+        self.views = []
+
+    def get_last(self) -> tuple[np.ndarray, np.ndarray]:
+        return self.views[-1], self.masks[-1]
 
     def robot_local_to_camera_local(self, pos : Vec3) -> Vec3:
             camera_frame_pos = Vec3(*pos) - self.camera_in_robot_local
@@ -158,14 +163,27 @@ class birdseye:
             Image.fromarray(birdseye_bgr[:, :, ::-1]).save(IMAGES / savename)
             Image.fromarray(bev_safe_mask).save(IMAGES / f"mask_{savename}")
 
+        self.masks.append(bev_safe_mask)
+        self.views.append(birdseye_bgr)
 
-name = "birdseyetest_03.jpg"
+        
 
-img = cv2.imread(IMAGES / name)
-profile = load_profile("stream")
-test = birdseye(profile=profile, extrinsics=EXTRINSICS)
 
-test.add(img, savename= "birdeseye" + name)
+
+def main():
+    # 1. Load BEV images as grayscale (8-bit uint8)
+    name = "birdseyetest_03.jpg"
+
+    img = cv2.imread(IMAGES / name)
+    profile = load_profile("stream")
+    test = IMGtoBirdseye(profile=profile, extrinsics=EXTRINSICS)
+
+    test.add(img, savename= "birdeseye" + name)
+
+if __name__ == "__main__":
+    main()
+
+
 
 
 # x = 1350
